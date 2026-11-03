@@ -423,6 +423,7 @@
     <button type="button" class="drawer__item" data-tab="tab-high-risk-acca">High Risk Accumulator</button>
     <button type="button" class="drawer__item" data-tab="tab-high-odds-acca">High odds accumulator</button>
     <button type="button" class="drawer__item" data-tab="tab-low-odds-acca">Low odds accumulator</button>
+    <button type="button" class="drawer__item" data-tab="tab-correct-score-results">Correct score results</button>
     <button type="button" class="drawer__item" data-tab="tab-form-tracker">Form Tracker</button>
     <div class="drawer__cat drawer__cat--sep">Widget TNT</div>
     <button type="button" class="drawer__item" data-tab="tab-tnt-overview">Overview</button>
@@ -2212,6 +2213,31 @@
       <div class="copy-row">
         <button type="button" id="loa-copyBtn">Copy HTML</button>
         <span class="status" id="loa-copyStatus"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="tab-correct-score-results" role="tabpanel">
+    <h2 class="widget-title">Correct score results</h2>
+    <p class="subtitle">Dark-background daily recap table (<code>.af-csy</code>). 10 slots — game / tip / actual score / result symbol (win/loss/void) / correct-score symbol (yes/no/void). Leave Game empty to drop a row. Result and Correct score are independent (right winner, wrong scoreline = win + no).</p>
+
+    <div class="panel">
+      <h2>Rows (10 slots)</h2>
+      <div class="hint" style="margin-bottom:10px">Result: <strong>win</strong> ✔ · <strong>loss</strong> ✘ · <strong>void</strong> — &nbsp;·&nbsp; Correct score: <strong>yes</strong> ✔ · <strong>no</strong> ✘ · <strong>void</strong> —</div>
+      <div id="csr-rows-container"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Preview</h2>
+      <div class="preview-wrap" id="csr-preview"></div>
+    </div>
+
+    <div class="panel">
+      <h2>HTML to copy</h2>
+      <textarea id="csr-output" readonly></textarea>
+      <div class="copy-row">
+        <button type="button" id="csr-copyBtn">Copy HTML</button>
+        <span class="status" id="csr-copyStatus"></span>
       </div>
     </div>
   </div>
@@ -7197,6 +7223,175 @@ function parsePlayerOddsFromText(text) {
   });
 
   loaRender();
+})();
+
+// ========== WIDGET : Correct score results (catégorie Bet AF) — dark recap table (.af-csy) ==========
+(function() {
+  const CSR_ROW_COUNT = 10;
+
+  // Preset mirrors the five-row sample in the brief so publishers see what to
+  // fill in on first open. Default two "win + no" (right winner, wrong scoreline),
+  // two "loss + no", and one unused slot.
+  const CSR_PRESET = [
+    { game: 'Lorient vs Brest',       tip: 'Brest to win 2-1',    actual: 'Brest won 2-0',    res: 'win',  cs: 'no'  },
+    { game: 'Benfica vs Alverca',     tip: 'Benfica to win 3-1',  actual: 'Benfica won 1-0',  res: 'win',  cs: 'no'  },
+    { game: 'Newcastle vs Everton',   tip: 'Newcastle to win 2-1',actual: 'Everton won 1-0',  res: 'loss', cs: 'no'  },
+    { game: 'Sassuolo vs Fiorentina', tip: 'Draw 1-1',            actual: 'Fiorentina won 4-2', res: 'loss', cs: 'no' },
+    { game: 'Atalanta vs Parma',      tip: 'Atalanta to win 2-0', actual: 'Parma won 3-0',    res: 'loss', cs: 'no'  }
+  ];
+
+  function buildCsrEditor() {
+    const container = $('csr-rows-container');
+    container.innerHTML = '';
+    const head = document.createElement('div');
+    head.className = 'row';
+    head.style.cssText = 'grid-template-columns: 30px 1.4fr 1.2fr 1.2fr 90px 90px; gap:6px; margin-bottom:6px; font-size:11px; font-weight:600; color:#6b7280';
+    head.innerHTML =
+      '<div style="text-align:center">#</div>' +
+      '<div>Game</div>' +
+      '<div>Our tip</div>' +
+      '<div>Actual score</div>' +
+      '<div>Result</div>' +
+      '<div>Correct score</div>';
+    container.appendChild(head);
+
+    for (let i = 1; i <= CSR_ROW_COUNT; i++) {
+      const p = CSR_PRESET[i - 1] || { game: '', tip: '', actual: '', res: '', cs: '' };
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.style.cssText = 'grid-template-columns: 30px 1.4fr 1.2fr 1.2fr 90px 90px; gap:6px; margin-bottom:4px; align-items:center';
+      row.innerHTML =
+        '<div style="text-align:center;font-size:12px;color:#6b7280">' + i + '</div>' +
+        '<input type="text" id="csr-r' + i + '-game"   maxlength="60" value="' + escapeHtml(p.game || '')   + '" placeholder="Team A vs Team B" />' +
+        '<input type="text" id="csr-r' + i + '-tip"    maxlength="60" value="' + escapeHtml(p.tip || '')    + '" placeholder="Team A to win 2-1" />' +
+        '<input type="text" id="csr-r' + i + '-actual" maxlength="60" value="' + escapeHtml(p.actual || '') + '" placeholder="Team A won 1-0 (or —)" />' +
+        '<select id="csr-r' + i + '-res" style="padding:6px 4px;border:1px solid var(--border);border-radius:5px;background:#fff">' +
+          '<option value=""     ' + (p.res === ''     ? 'selected' : '') + '>—</option>' +
+          '<option value="win"  ' + (p.res === 'win'  ? 'selected' : '') + '>win ✔</option>' +
+          '<option value="loss" ' + (p.res === 'loss' ? 'selected' : '') + '>loss ✘</option>' +
+          '<option value="void" ' + (p.res === 'void' ? 'selected' : '') + '>void —</option>' +
+        '</select>' +
+        '<select id="csr-r' + i + '-cs" style="padding:6px 4px;border:1px solid var(--border);border-radius:5px;background:#fff">' +
+          '<option value=""     ' + (p.cs === ''     ? 'selected' : '') + '>—</option>' +
+          '<option value="yes"  ' + (p.cs === 'yes'  ? 'selected' : '') + '>yes ✔</option>' +
+          '<option value="no"   ' + (p.cs === 'no'   ? 'selected' : '') + '>no ✘</option>' +
+          '<option value="void" ' + (p.cs === 'void' ? 'selected' : '') + '>void —</option>' +
+        '</select>';
+      container.appendChild(row);
+      ['game','tip','actual'].forEach(f => {
+        const el = $('csr-r' + i + '-' + f);
+        if (el) el.addEventListener('input', csrRender);
+      });
+      ['res','cs'].forEach(f => {
+        const el = $('csr-r' + i + '-' + f);
+        if (el) el.addEventListener('change', csrRender);
+      });
+    }
+  }
+
+  function csrResultSym(v) {
+    if (v === 'win')  return '<span class="csy-sym win">&#10004;</span>';
+    if (v === 'loss') return '<span class="csy-sym loss">&#10008;</span>';
+    if (v === 'void') return '<span class="csy-sym void">&mdash;</span>';
+    return '';
+  }
+  function csrCsSym(v) {
+    if (v === 'yes')  return '<span class="csy-sym yes">&#10004;</span>';
+    if (v === 'no')   return '<span class="csy-sym no">&#10008;</span>';
+    if (v === 'void') return '<span class="csy-sym void">&mdash;</span>';
+    return '';
+  }
+
+  function buildCsrCss() {
+    return '<style>\n' +
+      '.af-csy{--t:#e2e8da;--tm:#ffffff;--g:#86AE61;--gd:#9dc870;--brd:rgba(255,255,255,.08);--wt:#5cbf60;--lt:#e06060;--vt:#9e9e9e;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Arial,sans-serif;max-width:700px;margin:0 auto;}\n' +
+      '.af-csy *{box-sizing:border-box;}\n' +
+      '\n' +
+      '.af-csy .csy-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}\n' +
+      '.af-csy .csy-table{width:100%;min-width:500px;border-collapse:collapse;font-size:13px;}\n' +
+      '.af-csy .csy-table th{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--gd);text-align:center;padding:6px 8px;border-bottom:2px solid var(--brd);white-space:nowrap;}\n' +
+      '.af-csy .csy-table td{padding:10px 8px;border-bottom:1px solid var(--brd);vertical-align:middle;color:var(--t);text-align:center;}\n' +
+      '.af-csy .csy-table .csy-tip{color:var(--g);font-weight:600;}\n' +
+      '.af-csy .csy-table .csy-score{font-weight:700;}\n' +
+      '.af-csy .csy-sym{display:inline-block;font-size:22px;line-height:1;}\n' +
+      '.af-csy .csy-sym.win,.af-csy .csy-sym.yes{color:#5cbf60!important;}\n' +
+      '.af-csy .csy-sym.loss,.af-csy .csy-sym.no{color:#e06060!important;}\n' +
+      '.af-csy .csy-sym.void{color:#9e9e9e!important;font-size:18px;}\n' +
+      '</style>';
+  }
+
+  function buildCsrHtml(d) {
+    const rows = d.rows.filter(r => r.game && r.game.trim());
+    const rowsHtml = rows.map(r =>
+      '        <tr>\n' +
+      '          <td>' + escapeHtml((r.game || '').trim()) + '</td>\n' +
+      '          <td class="csy-tip">' + escapeHtml((r.tip || '').trim()) + '</td>\n' +
+      '          <td class="csy-score">' + escapeHtml((r.actual || '').trim()) + '</td>\n' +
+      '          <td>' + csrResultSym(r.res) + '</td>\n' +
+      '          <td>' + csrCsSym(r.cs) + '</td>\n' +
+      '        </tr>'
+    ).join('\n');
+
+    return buildCsrCss() + '\n\n' +
+      '<div class="af-csy">\n\n' +
+      '  <div class="csy-wrap">\n' +
+      '    <table class="csy-table">\n' +
+      '      <colgroup>\n' +
+      '        <col>\n' +
+      '        <col style="width:125px;">\n' +
+      '        <col style="width:85px;">\n' +
+      '        <col style="width:65px;">\n' +
+      '        <col style="width:75px;">\n' +
+      '      </colgroup>\n' +
+      '      <thead>\n' +
+      '        <tr>\n' +
+      '          <th>Game</th>\n' +
+      '          <th>Our tip</th>\n' +
+      '          <th>Actual score</th>\n' +
+      '          <th>Result</th>\n' +
+      '          <th>Correct score</th>\n' +
+      '        </tr>\n' +
+      '      </thead>\n' +
+      '      <tbody>\n\n' +
+      (rowsHtml || '        <tr><td colspan="5" style="color:var(--gd)">Add at least one row (fill the Game column).</td></tr>') + '\n\n' +
+      '      </tbody>\n' +
+      '    </table>\n' +
+      '  </div>\n\n' +
+      '</div>';
+  }
+
+  function csrRender() {
+    const rows = [];
+    for (let i = 1; i <= CSR_ROW_COUNT; i++) {
+      rows.push({
+        game:   ($('csr-r' + i + '-game')   || {value:''}).value,
+        tip:    ($('csr-r' + i + '-tip')    || {value:''}).value,
+        actual: ($('csr-r' + i + '-actual') || {value:''}).value,
+        res:    ($('csr-r' + i + '-res')    || {value:''}).value,
+        cs:     ($('csr-r' + i + '-cs')     || {value:''}).value
+      });
+    }
+    const html = buildCsrHtml({ rows });
+    $('csr-preview').innerHTML = html;
+    $('csr-output').value = html;
+  }
+
+  buildCsrEditor();
+
+  $('csr-copyBtn').addEventListener('click', async () => {
+    const ta = $('csr-output');
+    ta.select();
+    try {
+      await navigator.clipboard.writeText(ta.value);
+      $('csr-copyStatus').textContent = "✓ Copied.";
+      setTimeout(() => $('csr-copyStatus').textContent = '', 2000);
+    } catch (e) {
+      document.execCommand('copy');
+      $('csr-copyStatus').textContent = "✓ Copied.";
+    }
+  });
+
+  csrRender();
 })();
 
 // ========== WIDGET : TNT Overview (catégorie Widget TNT) — up to 5 match predictions table ==========
