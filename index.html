@@ -420,7 +420,7 @@
     <button type="button" class="drawer__item" data-tab="tab-yesterday-bofd">Yesterday BOFD</button>
     <button type="button" class="drawer__item" data-tab="tab-correct-score-double">Correct Score Double</button>
     <button type="button" class="drawer__item" data-tab="tab-other-correct-score">Other correct score</button>
-    <button type="button" class="drawer__item" data-tab="tab-high-risk-acca">High Risk Accumulator</button>
+    <button type="button" class="drawer__item" data-tab="tab-high-risk-acca">Today's accumulator</button>
     <button type="button" class="drawer__item" data-tab="tab-high-odds-acca">High odds accumulator</button>
     <button type="button" class="drawer__item" data-tab="tab-low-odds-acca">Low odds accumulator</button>
     <button type="button" class="drawer__item" data-tab="tab-correct-score-results">Correct score results</button>
@@ -1894,13 +1894,13 @@
   <!-- ================== /FW Previews ================== -->
 
   <div class="tab-panel" id="tab-high-risk-acca" role="tabpanel">
-    <h2 class="widget-title">High Risk Accumulator</h2>
+    <h2 class="widget-title">Today's accumulator</h2>
     <p class="subtitle">Multi-pick accumulator card (up to 4 matches) with per-pick odds and an auto-calculated combined odds field. Leave a pick empty to skip it. The stake calculator won't animate in the tool preview — the copied HTML runs fine in your WP article.</p>
 
     <div class="panel">
       <h2>1. Header</h2>
       <label for="hra-header">Header label</label>
-      <input type="text" id="hra-header" value="HIGH RISK ACCUMULATOR" maxlength="60" />
+      <input type="text" id="hra-header" value="TODAY'S ACCUMULATOR" maxlength="60" />
     </div>
 
     <div class="panel">
@@ -2003,7 +2003,7 @@
 
     <div class="panel">
       <h2>9. Small print</h2>
-      <input type="text" id="hra-note" value="Odds correct at time of publication. High risk: only stake what you can afford to lose entirely." maxlength="200" />
+      <input type="text" id="hra-note" value="Odds correct at time of publication. Only stake what you can afford to lose entirely." maxlength="200" />
     </div>
 
     <div class="panel">
@@ -2023,7 +2023,7 @@
 
   <div class="tab-panel" id="tab-high-odds-acca" role="tabpanel">
     <h2 class="widget-title">High odds accumulator</h2>
-    <p class="subtitle">Clone of High Risk Accumulator with distinct CSS classes (<code>.af-hoa</code> / <code>.hoa-*</code>) so the three accas can live on the same WordPress page without their stake-calculator scripts stealing each other's inputs.</p>
+    <p class="subtitle">Clone of Today's accumulator with distinct CSS classes (<code>.af-hoa</code> / <code>.hoa-*</code>) so the three accas can live on the same WordPress page without their stake-calculator scripts stealing each other's inputs.</p>
 
     <div class="panel">
       <h2>1. Header</h2>
@@ -2121,7 +2121,7 @@
 
   <div class="tab-panel" id="tab-low-odds-acca" role="tabpanel">
     <h2 class="widget-title">Low odds accumulator</h2>
-    <p class="subtitle">Clone of High Risk Accumulator with distinct CSS classes (<code>.af-loa</code> / <code>.loa-*</code>) so the three accas can live on the same WordPress page without their stake-calculator scripts stealing each other's inputs.</p>
+    <p class="subtitle">Clone of Today's accumulator with distinct CSS classes (<code>.af-loa</code> / <code>.loa-*</code>) so the three accas can live on the same WordPress page without their stake-calculator scripts stealing each other's inputs.</p>
 
     <div class="panel">
       <h2>1. Header</h2>
@@ -6787,7 +6787,7 @@ function parsePlayerOddsFromText(text) {
       '<div class="af-hra">\n' +
       '  <div class="hra-card">\n' +
       '    <div class="hra-hdr">\n' +
-      '      <span class="hra-hdr-l">' + escapeHtml(d.header || 'HIGH RISK ACCUMULATOR') + '</span>\n' +
+      '      <span class="hra-hdr-l">' + escapeHtml(d.header || 'TODAY\'S ACCUMULATOR') + '</span>\n' +
       '    </div>\n' +
       '    <div class="hra-body">\n' +
       (picksHtml || '      <div class="hra-pick"><div class="hra-pick-info"><div class="hra-fix">Add at least one pick</div></div></div>') + '\n' +
