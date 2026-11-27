@@ -410,6 +410,7 @@
     <button type="button" class="drawer__item" data-tab="tab-odds-btts">Both teams will score</button>
     <div class="drawer__cat drawer__cat--sep">Editorial</div>
     <button type="button" class="drawer__item" data-tab="tab-editorial-banner">Banner article</button>
+    <button type="button" class="drawer__item" data-tab="tab-banner-af-player-tracker">Banner AF Player Tracker</button>
     <button type="button" class="drawer__item" data-tab="tab-ultimate-guide">Ultimate Guide widget</button>
     <!-- <button type="button" class="drawer__item" data-tab="tab-wc-rankings">World Cup rankings A-L</button> -->
     <button type="button" class="drawer__item" data-tab="tab-formation-options">Formation options</button>
@@ -1127,6 +1128,70 @@
       <div class="copy-row">
         <button type="button" id="eb-copyBtn">Copy HTML</button>
         <span class="status" id="eb-copyStatus"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="tab-banner-af-player-tracker" role="tabpanel">
+    <h2 class="widget-title">Banner AF Player Tracker</h2>
+    <p class="subtitle">Même bandeau cliquable que Banner article, mais restreint aux trois Afrik-Foot (FR / ZA / NG). Badge pré-rempli « Player Tracker » pour la série éditoriale du même nom. Titre et image auto-remplis par OpenGraph.</p>
+
+    <div class="panel">
+      <h2>1. Select your website</h2>
+      <select id="pt-site" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;font-family:inherit;background:#fff;">
+        <option value="afrik-foot-fr" selected>Afrik-Foot FR</option>
+        <option value="afrik-foot-za">Afrik-Foot ZA</option>
+        <option value="afrik-foot-ng">Afrik-Foot NG</option>
+      </select>
+    </div>
+
+    <div class="panel">
+      <h2>2. Competition (facultative)</h2>
+      <label for="pt-badge">Pré-rempli « Player Tracker » — édite si besoin.</label>
+      <input type="text" id="pt-badge" maxlength="60" value="Player Tracker" />
+    </div>
+
+    <div class="panel">
+      <h2>3. Article URL</h2>
+      <label for="pt-url">Copy/Paste the url</label>
+      <input type="text" id="pt-url" placeholder="https://www.afrik-foot.com/player-tracker-..." />
+      <div style="margin-top:12px;">
+        <button type="button" id="pt-fetchBtn">Catch title and image</button>
+        <span class="status" id="pt-fetchStatus" style="margin-left:10px;"></span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>4. Title</h2>
+      <label for="pt-title">auto-filled and you can edit if > 60 car.</label>
+      <input type="text" id="pt-title" maxlength="60" placeholder="Player Tracker : suivi quotidien" />
+      <div class="hint"><span id="pt-title-count">0</span> / 60</div>
+    </div>
+
+    <div class="panel">
+      <h2>5. Image URL</h2>
+      <label for="pt-image">auto-filled and you can edit if > 50 car.</label>
+      <input type="text" id="pt-image" placeholder="https://media.afrik-foot.com/.../player-tracker.jpg" />
+    </div>
+
+    <div class="panel">
+      <h2>6. Subtitle (max 84 car.)</h2>
+      <label for="pt-summary">Write it</label>
+      <textarea id="pt-summary" maxlength="84" rows="3" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;font-family:inherit;background:#fff;resize:vertical;" placeholder="Write your subtitle here"></textarea>
+      <div class="hint"><span id="pt-summary-count">0</span> / 84</div>
+    </div>
+
+    <div class="panel">
+      <h2>Preview</h2>
+      <div class="preview-wrap" id="pt-preview"></div>
+    </div>
+
+    <div class="panel">
+      <h2>HTML to copy</h2>
+      <textarea id="pt-output" readonly></textarea>
+      <div class="copy-row">
+        <button type="button" id="pt-copyBtn">Copy HTML</button>
+        <span class="status" id="pt-copyStatus"></span>
       </div>
     </div>
   </div>
@@ -5572,7 +5637,105 @@ function parsePlayerOddsFromText(text) {
     }
   });
 
+  // Expose the build / fetch / preview-proxy helpers so the Banner AF Player Tracker
+  // widget (afrik-foot-only variant) can emit byte-identical HTML without duplicating
+  // the CSS, OG fetcher and Trivela image handlers.
+  window._ebShared = {
+    buildHtml:              buildEbHtml,
+    EMBED_CSS:              EMBED_CSS_EB,
+    fetchMicrolink:         ebFetchMicrolink,
+    fetchViaProxy:          ebFetchViaProxy,
+    unwrapTrivelaImage:     ebUnwrapTrivelaImage,
+    proxyTrivelaForPreview: ebProxyTrivelaForPreview
+  };
+
   ebRender();
+})();
+
+// ========== WIDGET : Banner AF Player Tracker — Editorial Banner restricted to Afrik-Foot sites ==========
+// Reuses window._ebShared (set by the Editorial Banner IIFE above). The generated HTML is byte-identical
+// to Banner article for the same inputs — only the site dropdown narrows to the 3 Afrik-Foot sites and
+// the badge pre-fills to "Player Tracker".
+(function() {
+  const EB = window._ebShared;
+  if (!EB) return; // Defensive — should always be present given source order.
+  const SITES_PT = SITES_BETTING;
+
+  function getPtTheme() {
+    const slug = $('pt-site').value;
+    const theme = SITES_PT[slug] || SITES_PT["afrik-foot-fr"];
+    return Object.assign({}, theme, { slug });
+  }
+
+  function ptRender() {
+    const theme = getPtTheme();
+    const data = {
+      badge:   $('pt-badge').value.trim(),
+      url:     $('pt-url').value.trim(),
+      title:   $('pt-title').value.trim(),
+      image:   $('pt-image').value.trim(),
+      summary: $('pt-summary').value.trim(),
+      theme
+    };
+    const fullHtml = EB.EMBED_CSS + EB.buildHtml(data);
+    $('pt-output').value = fullHtml;
+    $('pt-preview').innerHTML = EB.proxyTrivelaForPreview(fullHtml);
+    $('pt-summary-count').textContent = $('pt-summary').value.length;
+    $('pt-title-count').textContent = $('pt-title').value.length;
+  }
+
+  $('pt-site').addEventListener('change', ptRender);
+  ['pt-badge','pt-url','pt-title','pt-image','pt-summary'].forEach(id => {
+    $(id).addEventListener('input', ptRender);
+  });
+
+  $('pt-fetchBtn').addEventListener('click', async () => {
+    const url = $('pt-url').value.trim();
+    const status = $('pt-fetchStatus');
+    if (!url) { status.textContent = "Colle une URL d'article d'abord."; return; }
+    if (!/^https?:\/\//i.test(url)) { status.textContent = "L'URL doit commencer par http(s)://"; return; }
+    status.textContent = "Récupération via Microlink…";
+    let result = null;
+    try {
+      result = await EB.fetchMicrolink(url);
+    } catch (e1) {
+      status.textContent = "Microlink KO, tentative via proxy…";
+      try {
+        result = await EB.fetchViaProxy(url);
+      } catch (e2) {
+        status.textContent = "⚠ Échec : " + (e2.message || e2) + ". Remplis à la main.";
+        return;
+      }
+    }
+    try {
+      const { title, image, source } = result;
+      if (!title && !image) {
+        status.textContent = "⚠ Aucune métadonnée trouvée — remplis à la main.";
+        return;
+      }
+      if (title) $('pt-title').value = title;
+      if (image) $('pt-image').value = EB.unwrapTrivelaImage(image);
+      ptRender();
+      status.innerHTML = `✓ Récupéré (${source}) : <strong>${escapeHtml(title || '(pas de titre)')}</strong>${image ? ' + image' : ''}`;
+    } catch (err) {
+      status.textContent = "⚠ Erreur post-fetch : " + (err.message || err) + ". Remplis à la main.";
+    }
+  });
+
+  $('pt-copyBtn').addEventListener('click', async () => {
+    const ta = $('pt-output');
+    ta.select();
+    try {
+      await navigator.clipboard.writeText(ta.value);
+      $('pt-copyStatus').textContent = "✓ Copied.";
+      setTimeout(() => $('pt-copyStatus').textContent = '', 2000);
+    } catch (e) {
+      document.execCommand('copy');
+      $('pt-copyStatus').textContent = "✓ Copied.";
+    }
+  });
+
+  ptRender();
 })();
 
 // ========== WIDGET : Ultimate Guide — country / competition card with stats + OCR auto-fill ==========
