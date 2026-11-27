@@ -1134,21 +1134,26 @@
 
   <div class="tab-panel" id="tab-banner-af-player-tracker" role="tabpanel">
     <h2 class="widget-title">Banner AF Player Tracker</h2>
-    <p class="subtitle">Même bandeau cliquable que Banner article, mais restreint aux trois Afrik-Foot (FR / ZA / NG). Badge pré-rempli « Player Tracker » pour la série éditoriale du même nom. Titre et image auto-remplis par OpenGraph.</p>
+    <p class="subtitle">Bandeau cliquable Afrik-Foot FR pour la série « Player Tracker ». Sélectionne le pays : le titre est pré-rempli « Pays - Suis les performances des joueurs ». L'image est récupérée automatiquement depuis l'URL de l'article via OpenGraph.</p>
 
     <div class="panel">
-      <h2>1. Select your website</h2>
-      <select id="pt-site" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;font-family:inherit;background:#fff;">
-        <option value="afrik-foot-fr" selected>Afrik-Foot FR</option>
-        <option value="afrik-foot-za">Afrik-Foot ZA</option>
-        <option value="afrik-foot-ng">Afrik-Foot NG</option>
+      <h2>1. Select Country</h2>
+      <label for="pt-country">Le pays alimente le début du titre à l'étape suivante.</label>
+      <select id="pt-country" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;font-family:inherit;background:#fff;">
+        <option value="Maroc" selected>Maroc</option>
+        <option value="Algérie">Algérie</option>
+        <option value="Sénégal">Sénégal</option>
+        <option value="RDC">RDC</option>
+        <option value="Cameroun">Cameroun</option>
+        <option value="Côte d'Ivoire">Côte d'Ivoire</option>
       </select>
     </div>
 
     <div class="panel">
-      <h2>2. Competition (facultative)</h2>
-      <label for="pt-badge">Pré-rempli « Player Tracker » — édite si besoin.</label>
-      <input type="text" id="pt-badge" maxlength="60" value="Player Tracker" />
+      <h2>2. Title</h2>
+      <label for="pt-title">Auto-rempli depuis le pays — éditable. Format : « Pays - Suis les performances des joueurs ».</label>
+      <input type="text" id="pt-title" maxlength="80" value="Maroc - Suis les performances des joueurs" />
+      <div class="hint"><span id="pt-title-count">0</span> / 80</div>
     </div>
 
     <div class="panel">
@@ -1156,29 +1161,15 @@
       <label for="pt-url">Copy/Paste the url</label>
       <input type="text" id="pt-url" placeholder="https://www.afrik-foot.com/player-tracker-..." />
       <div style="margin-top:12px;">
-        <button type="button" id="pt-fetchBtn">Catch title and image</button>
+        <button type="button" id="pt-fetchBtn">Catch image</button>
         <span class="status" id="pt-fetchStatus" style="margin-left:10px;"></span>
       </div>
     </div>
 
     <div class="panel">
-      <h2>4. Title</h2>
-      <label for="pt-title">auto-filled and you can edit if > 60 car.</label>
-      <input type="text" id="pt-title" maxlength="60" placeholder="Player Tracker : suivi quotidien" />
-      <div class="hint"><span id="pt-title-count">0</span> / 60</div>
-    </div>
-
-    <div class="panel">
-      <h2>5. Image URL</h2>
+      <h2>4. Image URL</h2>
       <label for="pt-image">auto-filled and you can edit if > 50 car.</label>
       <input type="text" id="pt-image" placeholder="https://media.afrik-foot.com/.../player-tracker.jpg" />
-    </div>
-
-    <div class="panel">
-      <h2>6. Subtitle (max 84 car.)</h2>
-      <label for="pt-summary">Write it</label>
-      <textarea id="pt-summary" maxlength="84" rows="3" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;font-family:inherit;background:#fff;resize:vertical;" placeholder="Write your subtitle here"></textarea>
-      <div class="hint"><span id="pt-summary-count">0</span> / 84</div>
     </div>
 
     <div class="panel">
@@ -5652,40 +5643,52 @@ function parsePlayerOddsFromText(text) {
   ebRender();
 })();
 
-// ========== WIDGET : Banner AF Player Tracker — Editorial Banner restricted to Afrik-Foot sites ==========
-// Reuses window._ebShared (set by the Editorial Banner IIFE above). The generated HTML is byte-identical
-// to Banner article for the same inputs — only the site dropdown narrows to the 3 Afrik-Foot sites and
-// the badge pre-fills to "Player Tracker".
+// ========== WIDGET : Banner AF Player Tracker — Afrik-Foot FR only, country-driven title ==========
+// Pinned to Afrik-Foot FR (no site dropdown). The title is auto-derived from the selected
+// country as "<Country> - Suis les performances des joueurs" and stays editable; a manual
+// edit is preserved on subsequent country changes. The URL fetch populates only the image.
+// Reuses window._ebShared (set by the Editorial Banner IIFE above) so the generated HTML
+// keeps the Banner article look and benefits from any future shared tweak.
 (function() {
   const EB = window._ebShared;
   if (!EB) return; // Defensive — should always be present given source order.
-  const SITES_PT = SITES_BETTING;
 
-  function getPtTheme() {
-    const slug = $('pt-site').value;
-    const theme = SITES_PT[slug] || SITES_PT["afrik-foot-fr"];
-    return Object.assign({}, theme, { slug });
-  }
+  const PT_THEME = Object.assign({}, SITES_BETTING['afrik-foot-fr'], { slug: 'afrik-foot-fr' });
+  const PT_TITLE_SUFFIX = ' - Suis les performances des joueurs';
+
+  const makeAutoTitle = country => (country || 'Maroc') + PT_TITLE_SUFFIX;
+
+  // Remember the last auto-generated title so we can distinguish "publisher
+  // customised the title" from "title still matches the auto-pattern". A
+  // manual edit survives subsequent country changes.
+  let lastAutoTitle = makeAutoTitle($('pt-country').value);
 
   function ptRender() {
-    const theme = getPtTheme();
     const data = {
-      badge:   $('pt-badge').value.trim(),
+      badge:   '',
       url:     $('pt-url').value.trim(),
       title:   $('pt-title').value.trim(),
       image:   $('pt-image').value.trim(),
-      summary: $('pt-summary').value.trim(),
-      theme
+      summary: '',
+      theme:   PT_THEME
     };
     const fullHtml = EB.EMBED_CSS + EB.buildHtml(data);
     $('pt-output').value = fullHtml;
     $('pt-preview').innerHTML = EB.proxyTrivelaForPreview(fullHtml);
-    $('pt-summary-count').textContent = $('pt-summary').value.length;
     $('pt-title-count').textContent = $('pt-title').value.length;
   }
 
-  $('pt-site').addEventListener('change', ptRender);
-  ['pt-badge','pt-url','pt-title','pt-image','pt-summary'].forEach(id => {
+  $('pt-country').addEventListener('change', () => {
+    const titleEl = $('pt-title');
+    if (titleEl.value === lastAutoTitle || titleEl.value.trim() === '') {
+      const newTitle = makeAutoTitle($('pt-country').value);
+      titleEl.value = newTitle;
+      lastAutoTitle = newTitle;
+    }
+    ptRender();
+  });
+
+  ['pt-url','pt-title','pt-image'].forEach(id => {
     $(id).addEventListener('input', ptRender);
   });
 
@@ -5694,7 +5697,7 @@ function parsePlayerOddsFromText(text) {
     const status = $('pt-fetchStatus');
     if (!url) { status.textContent = "Colle une URL d'article d'abord."; return; }
     if (!/^https?:\/\//i.test(url)) { status.textContent = "L'URL doit commencer par http(s)://"; return; }
-    status.textContent = "Récupération via Microlink…";
+    status.textContent = "Récupération de l'image via Microlink…";
     let result = null;
     try {
       result = await EB.fetchMicrolink(url);
@@ -5708,15 +5711,14 @@ function parsePlayerOddsFromText(text) {
       }
     }
     try {
-      const { title, image, source } = result;
-      if (!title && !image) {
-        status.textContent = "⚠ Aucune métadonnée trouvée — remplis à la main.";
+      const { image, source } = result;
+      if (!image) {
+        status.textContent = "⚠ Aucune image trouvée — colle-la à la main.";
         return;
       }
-      if (title) $('pt-title').value = title;
-      if (image) $('pt-image').value = EB.unwrapTrivelaImage(image);
+      $('pt-image').value = EB.unwrapTrivelaImage(image);
       ptRender();
-      status.innerHTML = `✓ Récupéré (${source}) : <strong>${escapeHtml(title || '(pas de titre)')}</strong>${image ? ' + image' : ''}`;
+      status.innerHTML = `✓ Image récupérée (${source}).`;
     } catch (err) {
       status.textContent = "⚠ Erreur post-fetch : " + (err.message || err) + ". Remplis à la main.";
     }
