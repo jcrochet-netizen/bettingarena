@@ -5680,7 +5680,10 @@ function parsePlayerOddsFromText(text) {
   // the Player Tracker banner. A '.pt-banner' class is injected on the root
   // <a> so the override only matches this widget's output, never a Banner
   // article card pasted on the same page.
-  const PT_TITLE_CSS = '<style>.pt-banner .nsnbn-content h3{font-size:21px !important}</style>\n';
+  // Desktop: 17px so the long hook wraps to ~3 lines next to the 170-px-wide
+  // photo. Mobile swaps to a stacked layout where the image is full-width, so
+  // the 17px rule doesn't fight anything there either.
+  const PT_TITLE_CSS = '<style>.pt-banner .nsnbn-content h3{font-size:17px !important}</style>\n';
 
   function ptRender() {
     const data = {
