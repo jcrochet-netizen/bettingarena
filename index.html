@@ -1134,11 +1134,11 @@
 
   <div class="tab-panel" id="tab-banner-af-player-tracker" role="tabpanel">
     <h2 class="widget-title">Banner AF Player Tracker</h2>
-    <p class="subtitle">Bandeau cliquable Afrik-Foot FR pour la série « Player Tracker ». Sélectionne le pays : le titre est pré-rempli « Pays - Suis les performances des joueurs ». L'image est récupérée automatiquement depuis l'URL de l'article via OpenGraph.</p>
+    <p class="subtitle">Bandeau cliquable Afrik-Foot FR pour la série « Player Tracker ». Le pays sélectionné alimente le badge (petit label encadré) et le gentilé du titre d'accroche. L'image est récupérée automatiquement via OpenGraph.</p>
 
     <div class="panel">
       <h2>1. Select Country</h2>
-      <label for="pt-country">Le pays alimente le début du titre à l'étape suivante.</label>
+      <label for="pt-country">Alimente le badge (petit label encadré, ex. « Maroc - Suis les performances des joueurs ») et le gentilé dans le titre.</label>
       <select id="pt-country" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;font-family:inherit;background:#fff;">
         <option value="Maroc" selected>Maroc</option>
         <option value="Algérie">Algérie</option>
@@ -1151,9 +1151,8 @@
 
     <div class="panel">
       <h2>2. Title</h2>
-      <label for="pt-title">Auto-rempli depuis le pays — éditable. Format : « Pays - Suis les performances des joueurs ».</label>
-      <input type="text" id="pt-title" maxlength="80" value="Maroc - Suis les performances des joueurs" />
-      <div class="hint"><span id="pt-title-count">0</span> / 80</div>
+      <label for="pt-title">Accroche agressive. Le gentilé (marocains / algériens / sénégalais / congolais / camerounais / ivoiriens) s'adapte au pays sélectionné. Éditable.</label>
+      <input type="text" id="pt-title" maxlength="300" value="Qui a marqué ? Qui a été performant ? Qui a été décisif pour son club ? Ou bien décevant ! Tous les joueurs marocains sont suivis !" />
     </div>
 
     <div class="panel">
@@ -5654,18 +5653,32 @@ function parsePlayerOddsFromText(text) {
   if (!EB) return; // Defensive — should always be present given source order.
 
   const PT_THEME = Object.assign({}, SITES_BETTING['afrik-foot-fr'], { slug: 'afrik-foot-fr' });
-  const PT_TITLE_SUFFIX = ' - Suis les performances des joueurs';
+  const PT_BADGE_SUFFIX = ' - Suis les performances des joueurs';
 
-  const makeAutoTitle = country => (country || 'Maroc') + PT_TITLE_SUFFIX;
+  // French gentilé (adjective) per country, used in the aggressive title:
+  // "Tous les joueurs {gentilé} sont suivis !".
+  const COUNTRY_GENTILES = {
+    'Maroc':         'marocains',
+    'Algérie':       'algériens',
+    'Sénégal':       'sénégalais',
+    'RDC':           'congolais',
+    'Cameroun':      'camerounais',
+    "Côte d'Ivoire": 'ivoiriens'
+  };
 
-  // Remember the last auto-generated title so we can distinguish "publisher
-  // customised the title" from "title still matches the auto-pattern". A
-  // manual edit survives subsequent country changes.
+  const makeBadge = country => (country || 'Maroc') + PT_BADGE_SUFFIX;
+  const makeAutoTitle = country => {
+    const g = COUNTRY_GENTILES[country] || 'marocains';
+    return 'Qui a marqué ? Qui a été performant ? Qui a été décisif pour son club ? Ou bien décevant ! Tous les joueurs ' + g + ' sont suivis !';
+  };
+
+  // Remember the last auto-generated title so a manual edit survives a
+  // subsequent country change, but a blank or default title re-syncs.
   let lastAutoTitle = makeAutoTitle($('pt-country').value);
 
   function ptRender() {
     const data = {
-      badge:   '',
+      badge:   makeBadge($('pt-country').value),
       url:     $('pt-url').value.trim(),
       title:   $('pt-title').value.trim(),
       image:   $('pt-image').value.trim(),
@@ -5675,7 +5688,6 @@ function parsePlayerOddsFromText(text) {
     const fullHtml = EB.EMBED_CSS + EB.buildHtml(data);
     $('pt-output').value = fullHtml;
     $('pt-preview').innerHTML = EB.proxyTrivelaForPreview(fullHtml);
-    $('pt-title-count').textContent = $('pt-title').value.length;
   }
 
   $('pt-country').addEventListener('change', () => {
