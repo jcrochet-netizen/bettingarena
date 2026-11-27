@@ -1152,7 +1152,7 @@
     <div class="panel">
       <h2>2. Title</h2>
       <label for="pt-title">Accroche agressive. Le gentilé (marocains / algériens / sénégalais / congolais / camerounais / ivoiriens) s'adapte au pays sélectionné. Éditable.</label>
-      <input type="text" id="pt-title" maxlength="300" value="Qui a marqué ? Qui a été performant ? Qui a été décisif pour son club ? Ou bien décevant ! Tous les joueurs marocains sont suivis !" />
+      <input type="text" id="pt-title" maxlength="300" value="Qui a marqué ce week-end ? Qui a été décisif ou décevant avec son club ? Tous les joueurs marocains sont suivis !" />
     </div>
 
     <div class="panel">
@@ -5669,12 +5669,18 @@ function parsePlayerOddsFromText(text) {
   const makeBadge = country => (country || 'Maroc') + PT_BADGE_SUFFIX;
   const makeAutoTitle = country => {
     const g = COUNTRY_GENTILES[country] || 'marocains';
-    return 'Qui a marqué ? Qui a été performant ? Qui a été décisif pour son club ? Ou bien décevant ! Tous les joueurs ' + g + ' sont suivis !';
+    return 'Qui a marqué ce week-end ? Qui a été décisif ou décevant avec son club ? Tous les joueurs ' + g + ' sont suivis !';
   };
 
   // Remember the last auto-generated title so a manual edit survives a
   // subsequent country change, but a blank or default title re-syncs.
   let lastAutoTitle = makeAutoTitle($('pt-country').value);
+
+  // Scoped title-size override: shrink the <h3> by 2px (23px → 21px) just for
+  // the Player Tracker banner. A '.pt-banner' class is injected on the root
+  // <a> so the override only matches this widget's output, never a Banner
+  // article card pasted on the same page.
+  const PT_TITLE_CSS = '<style>.pt-banner .nsnbn-content h3{font-size:21px !important}</style>\n';
 
   function ptRender() {
     const data = {
@@ -5685,7 +5691,8 @@ function parsePlayerOddsFromText(text) {
       summary: '',
       theme:   PT_THEME
     };
-    const fullHtml = EB.EMBED_CSS + EB.buildHtml(data);
+    const bannerHtml = EB.buildHtml(data).replace('<a class="nsnbn ', '<a class="nsnbn pt-banner ');
+    const fullHtml = EB.EMBED_CSS + PT_TITLE_CSS + bannerHtml;
     $('pt-output').value = fullHtml;
     $('pt-preview').innerHTML = EB.proxyTrivelaForPreview(fullHtml);
   }
