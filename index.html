@@ -411,6 +411,8 @@
     <div class="drawer__cat drawer__cat--sep">Editorial</div>
     <button type="button" class="drawer__item" data-tab="tab-editorial-banner">Banner article</button>
     <button type="button" class="drawer__item" data-tab="tab-banner-af-player-tracker">Banner AF FR Players</button>
+    <button type="button" class="drawer__item" data-tab="tab-banner-af-ng-players">Banner AF NG Players</button>
+    <button type="button" class="drawer__item" data-tab="tab-banner-af-za-players">Banner AF ZA Players</button>
     <button type="button" class="drawer__item" data-tab="tab-ultimate-guide">Ultimate Guide widget</button>
     <!-- <button type="button" class="drawer__item" data-tab="tab-wc-rankings">World Cup rankings A-L</button> -->
     <button type="button" class="drawer__item" data-tab="tab-formation-options">Formation options</button>
@@ -1182,6 +1184,100 @@
       <div class="copy-row">
         <button type="button" id="pt-copyBtn">Copy HTML</button>
         <span class="status" id="pt-copyStatus"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="tab-banner-af-ng-players" role="tabpanel">
+    <h2 class="widget-title">Banner AF NG Players</h2>
+    <p class="subtitle">Variante Afrik-Foot NG (Nigeria). Badge et titre pré-remplis en anglais, éditables. L'image est récupérée automatiquement via OpenGraph.</p>
+
+    <div class="panel">
+      <h2>1. Badge (label encadré)</h2>
+      <label for="ptng-badge">Petit label affiché au-dessus du titre.</label>
+      <input type="text" id="ptng-badge" maxlength="80" value="The Nigerian players tracker on AF !" />
+    </div>
+
+    <div class="panel">
+      <h2>2. Title</h2>
+      <label for="ptng-title">Accroche. Éditable.</label>
+      <input type="text" id="ptng-title" maxlength="300" value="Who scored this weekend? Who has been decisive—or disappointing—for their club? We're tracking all the Nigerian players!" />
+    </div>
+
+    <div class="panel">
+      <h2>3. Article URL</h2>
+      <label for="ptng-url">Copy/Paste the url</label>
+      <input type="text" id="ptng-url" placeholder="https://www.afrik-foot.com/nigerian-players-tracker-..." />
+      <div style="margin-top:12px;">
+        <button type="button" id="ptng-fetchBtn">Catch image</button>
+        <span class="status" id="ptng-fetchStatus" style="margin-left:10px;"></span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>4. Image URL</h2>
+      <label for="ptng-image">auto-filled and you can edit if > 50 car.</label>
+      <input type="text" id="ptng-image" placeholder="https://media.afrik-foot.com/.../nigerian-players-tracker.jpg" />
+    </div>
+
+    <div class="panel">
+      <h2>Preview</h2>
+      <div class="preview-wrap" id="ptng-preview"></div>
+    </div>
+
+    <div class="panel">
+      <h2>HTML to copy</h2>
+      <textarea id="ptng-output" readonly></textarea>
+      <div class="copy-row">
+        <button type="button" id="ptng-copyBtn">Copy HTML</button>
+        <span class="status" id="ptng-copyStatus"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="tab-banner-af-za-players" role="tabpanel">
+    <h2 class="widget-title">Banner AF ZA Players</h2>
+    <p class="subtitle">Variante Afrik-Foot ZA (South Africa / Bafana Bafana). Badge et titre pré-remplis en anglais, éditables. L'image est récupérée automatiquement via OpenGraph.</p>
+
+    <div class="panel">
+      <h2>1. Badge (label encadré)</h2>
+      <label for="ptza-badge">Petit label affiché au-dessus du titre.</label>
+      <input type="text" id="ptza-badge" maxlength="80" value="The Bafana Bafana players tracker on AF !" />
+    </div>
+
+    <div class="panel">
+      <h2>2. Title</h2>
+      <label for="ptza-title">Accroche. Éditable.</label>
+      <input type="text" id="ptza-title" maxlength="300" value="Who scored this weekend? Who has been decisive—or disappointing—for their club? We're tracking all the Bafana Bafana players!" />
+    </div>
+
+    <div class="panel">
+      <h2>3. Article URL</h2>
+      <label for="ptza-url">Copy/Paste the url</label>
+      <input type="text" id="ptza-url" placeholder="https://www.afrik-foot.com/bafana-bafana-players-tracker-..." />
+      <div style="margin-top:12px;">
+        <button type="button" id="ptza-fetchBtn">Catch image</button>
+        <span class="status" id="ptza-fetchStatus" style="margin-left:10px;"></span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>4. Image URL</h2>
+      <label for="ptza-image">auto-filled and you can edit if > 50 car.</label>
+      <input type="text" id="ptza-image" placeholder="https://media.afrik-foot.com/.../bafana-bafana-players.jpg" />
+    </div>
+
+    <div class="panel">
+      <h2>Preview</h2>
+      <div class="preview-wrap" id="ptza-preview"></div>
+    </div>
+
+    <div class="panel">
+      <h2>HTML to copy</h2>
+      <textarea id="ptza-output" readonly></textarea>
+      <div class="copy-row">
+        <button type="button" id="ptza-copyBtn">Copy HTML</button>
+        <span class="status" id="ptza-copyStatus"></span>
       </div>
     </div>
   </div>
@@ -5760,6 +5856,91 @@ function parsePlayerOddsFromText(text) {
   });
 
   ptRender();
+})();
+
+// ========== WIDGET : Banner AF NG / ZA Players — single-country variants of the Player banner ==========
+// Same CSS wrapper (.pt-banner) and 17px h3 override as the FR variant, but no country dropdown
+// and no gentilé lookup — badge and title are plain editable inputs seeded with the English copy
+// for the given Afrik-Foot market (afrik-foot-ng → Nigeria, afrik-foot-za → Bafana Bafana).
+(function() {
+  const EB = window._ebShared;
+  if (!EB) return;
+
+  const PT_TITLE_CSS = '<style>.pt-banner .nsnbn-content h3{font-size:17px !important}</style>\n';
+
+  function wireSingleCountryBanner(prefix, siteSlug) {
+    const theme = Object.assign({}, SITES_BETTING[siteSlug], { slug: siteSlug });
+    const id = suffix => prefix + '-' + suffix;
+
+    function render() {
+      const data = {
+        badge:   $(id('badge')).value.trim(),
+        url:     $(id('url')).value.trim(),
+        title:   $(id('title')).value.trim(),
+        image:   $(id('image')).value.trim(),
+        summary: '',
+        theme
+      };
+      const bannerHtml = EB.buildHtml(data).replace('<a class="nsnbn ', '<a class="nsnbn pt-banner ');
+      const fullHtml = EB.EMBED_CSS + PT_TITLE_CSS + bannerHtml;
+      $(id('output')).value = fullHtml;
+      $(id('preview')).innerHTML = EB.proxyTrivelaForPreview(fullHtml);
+    }
+
+    ['badge','url','title','image'].forEach(f => {
+      $(id(f)).addEventListener('input', render);
+    });
+
+    $(id('fetchBtn')).addEventListener('click', async () => {
+      const url = $(id('url')).value.trim();
+      const status = $(id('fetchStatus'));
+      if (!url) { status.textContent = "Colle une URL d'article d'abord."; return; }
+      if (!/^https?:\/\//i.test(url)) { status.textContent = "L'URL doit commencer par http(s)://"; return; }
+      status.textContent = "Récupération de l'image via Microlink…";
+      let result = null;
+      try {
+        result = await EB.fetchMicrolink(url);
+      } catch (e1) {
+        status.textContent = "Microlink KO, tentative via proxy…";
+        try {
+          result = await EB.fetchViaProxy(url);
+        } catch (e2) {
+          status.textContent = "⚠ Échec : " + (e2.message || e2) + ". Remplis à la main.";
+          return;
+        }
+      }
+      try {
+        const { image, source } = result;
+        if (!image) {
+          status.textContent = "⚠ Aucune image trouvée — colle-la à la main.";
+          return;
+        }
+        $(id('image')).value = EB.unwrapTrivelaImage(image);
+        render();
+        status.innerHTML = `✓ Image récupérée (${source}).`;
+      } catch (err) {
+        status.textContent = "⚠ Erreur post-fetch : " + (err.message || err) + ". Remplis à la main.";
+      }
+    });
+
+    $(id('copyBtn')).addEventListener('click', async () => {
+      const ta = $(id('output'));
+      ta.select();
+      try {
+        await navigator.clipboard.writeText(ta.value);
+        $(id('copyStatus')).textContent = "✓ Copied.";
+        setTimeout(() => $(id('copyStatus')).textContent = '', 2000);
+      } catch (e) {
+        document.execCommand('copy');
+        $(id('copyStatus')).textContent = "✓ Copied.";
+      }
+    });
+
+    render();
+  }
+
+  wireSingleCountryBanner('ptng', 'afrik-foot-ng');
+  wireSingleCountryBanner('ptza', 'afrik-foot-za');
 })();
 
 // ========== WIDGET : Ultimate Guide — country / competition card with stats + OCR auto-fill ==========
